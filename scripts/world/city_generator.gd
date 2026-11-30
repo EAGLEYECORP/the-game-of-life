@@ -270,7 +270,6 @@ func _add_building(pos: Vector3, size: Vector3, style: int) -> void:
 	var mi := _add_box(pos + Vector3(0, size.y * 0.5, 0), size, color, true)
 	# Procedural facade (windows, Art Deco detail, lit windows at night).
 	mi.material_override = _facade_material(color, style)
-	mi.set_instance_shader_parameter("building_top", size.y)
 	# Darker parapet on the roof for a bit of silhouette.
 	_add_box(pos + Vector3(0, size.y + 0.4, 0), Vector3(size.x + 0.4, 0.8, size.z + 0.4),
 			color.darkened(0.15), false)

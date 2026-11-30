@@ -101,15 +101,47 @@ func _load_raw() -> Array:
 		var text := FileAccess.get_file_as_string(_raw_dir.path_join(file))
 		var data = JSON.parse_string(text)
 		if typeof(data) != TYPE_DICTIONARY or not data.has("elements"):
-			printerr("Skipping %s: not an Overpass JSON file." % file)
+			printerr("Skipping %s: not an OSM JSON file." % file)
 			continue
+		_resolve_geometry(data["elements"])
 		for el in data["elements"]:
+			# Plain nodes were only needed for geometry; keep tagged ones we use.
+			if el.get("type", "") == "node" and el.get("tags", {}).get("highway", "") != "traffic_signals":
+				continue
 			var key := "%s/%s" % [el.get("type", ""), el.get("id", 0)]
 			if not seen.has(key):
 				seen[key] = true
 				out.append(el)
 		print("Loaded %s" % file)
 	return out
+
+
+## OSM API tiles (fetch_osm.gd --osm-api) list ways as node ids, not
+## coordinates. Fill in Overpass-style "geometry" from the file's own nodes so
+## the rest of the importer only deals with one format. Overpass files already
+## have geometry and pass through untouched.
+func _resolve_geometry(elements: Array) -> void:
+	var nodes := {}
+	var ways := {}
+	for el in elements:
+		match el.get("type", ""):
+			"node":
+				nodes[el["id"]] = {"lat": el["lat"], "lon": el["lon"]}
+			"way":
+				ways[el["id"]] = el
+	if nodes.is_empty():
+		return
+	for el in elements:
+		if el.get("type", "") == "way" and not el.has("geometry") and el.has("nodes"):
+			var geom := []
+			for n in el["nodes"]:
+				geom.append(nodes.get(n))     # null if outside the tile.
+			el["geometry"] = geom
+	for el in elements:
+		if el.get("type", "") == "relation":
+			for m in el.get("members", []):
+				if m.get("type", "") == "way" and not m.has("geometry") and ways.has(m.get("ref")):
+					m["geometry"] = ways[m["ref"]].get("geometry", [])
 
 
 # --- Parsing ----------------------------------------------------------------

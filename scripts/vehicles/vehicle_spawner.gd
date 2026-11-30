@@ -38,6 +38,10 @@ const SPAWNS_PER_FRAME := 3
 
 func _ready() -> void:
 	_rng.randomize()
+	if OS.has_feature("web"):
+		# Each parked car is a full physics vehicle with ~30 parts: keep the
+		# browser build light.
+		max_vehicles = mini(max_vehicles, 12)
 	for i in vehicle_scenes.size():
 		_total_weight += weights[i] if i < weights.size() else 1.0
 	if streamer:

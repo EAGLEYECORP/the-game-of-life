@@ -67,6 +67,10 @@ var _police: Array[Node] = []            # Cached once per frame.
 
 func _ready() -> void:
 	_rng.randomize()
+	if OS.has_feature("web"):
+		# Browsers are slower: a lighter city.
+		max_cars = int(max_cars * 0.6)
+		max_pedestrians = int(max_pedestrians * 0.6)
 	for i in car_scenes.size():
 		_total_weight += car_weights[i] if i < car_weights.size() else 1.0
 	if player:
@@ -89,13 +93,13 @@ func _load_graph() -> void:
 			push_warning("No traffic.json: re-run the OSM import to get AI traffic.")
 			return
 		var holder := []
-		var task := WorkerThreadPool.add_task(func() -> void:
+		var task := Jobs.start(func() -> void:
 			var d = JSON.parse_string(FileAccess.get_file_as_string(path))
 			if typeof(d) == TYPE_DICTIONARY:
 				holder.append(RoadGraph.from_dict(d, 0.1)))
-		while not WorkerThreadPool.is_task_completed(task):
+		while not Jobs.is_done(task):
 			await get_tree().process_frame
-		WorkerThreadPool.wait_for_task_completion(task)
+		Jobs.wait(task)
 		loaded = holder[0] if not holder.is_empty() else null
 	else:
 		var city := streamer.get_fallback()

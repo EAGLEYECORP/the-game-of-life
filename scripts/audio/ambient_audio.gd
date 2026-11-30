@@ -30,13 +30,13 @@ func _ready() -> void:
 	_city = _make("City")
 	_gull = _make("Gull")
 	var out := _streams
-	_task = WorkerThreadPool.add_task(func() -> void:
+	_task = Jobs.start(func() -> void:
 		out.append_array([AmbientSynth.ocean(), AmbientSynth.traffic(), AmbientSynth.city(), AmbientSynth.gull()]))
 
 
 func _exit_tree() -> void:
-	if _task >= 0:
-		WorkerThreadPool.wait_for_task_completion(_task)
+	if _task != -1:
+		Jobs.wait(_task)
 	# Release streams that are still playing, or they outlive the audio server.
 	for p in [_ocean, _traffic, _city, _gull]:
 		p.stop()
@@ -45,10 +45,10 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
-	if _task >= 0:
-		if not WorkerThreadPool.is_task_completed(_task):
+	if _task != -1:
+		if not Jobs.is_done(_task):
 			return
-		WorkerThreadPool.wait_for_task_completion(_task)
+		Jobs.wait(_task)
 		_task = -1
 		_ocean.stream = _streams[0]
 		_traffic.stream = _streams[1]

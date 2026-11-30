@@ -14,7 +14,8 @@
 //          surfaces (roofs, roads, ground) have UV.y < 0 and are left plain
 //   UV2    (style, building height)
 // The placeholder city has no UVs; it sets use_world_coords and derives the
-// wall coordinates from world position on its axis-aligned boxes instead.
+// wall coordinates from world position on its axis-aligned boxes instead
+// (without the roof cornice, which needs the building height).
 shader_type spatial;
 
 global uniform float night_factor;
@@ -22,7 +23,7 @@ global uniform float night_factor;
 uniform bool use_world_coords = false;
 uniform vec4 base_color : source_color = vec4(1.0);
 uniform float world_style = 1.0;
-instance uniform float building_top = 20.0;
+// (No per-instance uniforms: the web's Compatibility renderer lacks them.)
 
 varying vec2 wall_uv;
 varying float style;
@@ -43,7 +44,7 @@ void vertex() {
 	if (use_world_coords) {
 		wall_uv = vec2(abs(wn.x) > 0.5 ? wpos.z : wpos.x, wpos.y);
 		style = world_style;
-		top = building_top;
+		top = 1000.0;           // Height unknown here: no parapet/cornice.
 		is_wall = abs(wn.y) < 0.5 ? 1.0 : 0.0;
 	} else {
 		wall_uv = UV;

@@ -90,7 +90,7 @@ func set_focus(node: Node3D) -> void:
 func _exit_tree() -> void:
 	# Worker threads must finish before this node (and its data) goes away.
 	for key in _pending:
-		WorkerThreadPool.wait_for_task_completion(_pending[key])
+		Jobs.wait(_pending[key])
 	_pending.clear()
 
 
@@ -218,7 +218,7 @@ func _update_wanted() -> void:
 
 
 func _start_task(key: String, path: String) -> void:
-	_pending[key] = WorkerThreadPool.add_task(_build_task.bind(key, path), false, "chunk " + key)
+	_pending[key] = Jobs.start(_build_task.bind(key, path), "chunk " + key)
 
 
 ## Runs on a worker thread. Must not touch the scene tree.
@@ -242,7 +242,7 @@ func _finalize_finished() -> void:
 			return
 		var key: String = item[0]
 		var result: ChunkBuilder.Result = item[1]
-		WorkerThreadPool.wait_for_task_completion(_pending[key])
+		Jobs.wait(_pending[key])
 		_pending.erase(key)
 		if result == null:
 			push_warning("Could not read map chunk %s" % key)

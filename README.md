@@ -2,6 +2,17 @@
 
 An open-world driving sandbox set in Casablanca, built with **Godot 4.3+** and GDScript.
 
+## Play in your browser
+
+**https://eagleyecorp.github.io/the-game-of-life/** (once GitHub Pages is on;
+see "Web version" below).
+
+- Click the game once to give it the mouse and sound.
+- Add `?hour=13` to the address to start at a given time of day.
+- It's a lighter build: simpler lighting, fewer cars and pedestrians, and radio
+  songs are generated only for the station you're tuned to. The desktop
+  version looks and runs better.
+
 ## Run it
 
 1. Open Godot 4.3 (or newer) → **Import** → pick this folder's `project.godot`.
@@ -322,8 +333,10 @@ streamed in 200 m chunks around the player. It covers five districts:
 Roads and coastline are fetched for the box enclosing all five, so you can
 drive between districts.
 
-**Until you import the data, the game runs on the procedural placeholder city**
-and shows a notice at the top of the screen.
+The imported map is included in the repository (`maps/casablanca_osm/`, about
+6 MB): 10,800 buildings, 7,400 roads and 68 real traffic lights, downloaded
+from OpenStreetMap in November 2026. Re-run the steps below to refresh it.
+Without that folder, the game falls back to the procedural placeholder city.
 
 ### Importing the OSM data (one time)
 
@@ -344,8 +357,18 @@ godot --headless --path . --script res://tools/osm/import_osm.gd
 Commit `maps/casablanca_osm/` if you want teammates to skip the download. The raw
 files are git-ignored.
 
-**If the download fails** (Overpass is busy, or a firewall blocks it), get the
-files by hand:
+**If Overpass is down or blocked**, download from the main OpenStreetMap API
+instead. It fetches the map box in about 65 small tiles, one per second, so it
+takes a minute or two:
+
+```sh
+godot --headless --path . --script res://tools/osm/fetch_osm.gd -- --osm-api
+```
+
+(`-- --print-tiles` prints the tile URLs if you'd rather fetch them with curl.)
+The importer reads these tiles directly.
+
+**Or get the files by hand:**
 
 ```sh
 godot --headless --path . --script res://tools/osm/fetch_osm.gd -- --print-queries
@@ -410,6 +433,27 @@ loaded and frees them past 700 m:
 
 Tune `load_radius`, `unload_radius` and `max_chunks_per_frame` on the
 `ChunkStreamer` node in `maps/casablanca.tscn`.
+
+### Web version
+
+`export_presets.cfg` has a **Web** preset that builds into `docs/`:
+
+```sh
+godot --headless --path . --export-release "Web" docs/index.html
+```
+
+- **No threads:** it's single-threaded, so it runs on any static host (GitHub
+  Pages, itch.io...) with no special server headers. Background work runs
+  inline there (`scripts/util/jobs.gd`).
+- **Renderer:** browsers use the Compatibility renderer
+  (`rendering_method.web`), with no MSAA.
+- **Lighter city:** fewer traffic cars and pedestrians, at most 12 parked cars,
+  and radio songs made only for the tuned station.
+
+To host it on GitHub Pages: open **Settings → Pages**, set **Source: Deploy
+from a branch**, pick this branch and the **/docs** folder, then save. A minute
+later it's at `https://<owner>.github.io/<repo>/`. Re-export and commit
+`docs/` to update it.
 
 ### Exporting a build
 

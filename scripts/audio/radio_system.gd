@@ -64,8 +64,8 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	if _task >= 0:
-		WorkerThreadPool.wait_for_task_completion(_task)
+	if _task != -1:
+		Jobs.wait(_task)
 	_player_audio.stop()
 	_player_audio.stream = null
 	_tracks.clear()
@@ -161,10 +161,10 @@ func _on_vehicle_exited(_vehicle: Vehicle) -> void:
 
 ## Generates one placeholder track at a time on a worker thread.
 func _pump_generation() -> void:
-	if _task >= 0:
-		if not WorkerThreadPool.is_task_completed(_task):
+	if _task != -1:
+		if not Jobs.is_done(_task):
 			return
-		WorkerThreadPool.wait_for_task_completion(_task)
+		Jobs.wait(_task)
 		_task = -1
 		_mutex.lock()
 		var res := _task_result.duplicate()
@@ -182,11 +182,26 @@ func _pump_generation() -> void:
 				_start_playing(true)
 	if _queue.is_empty():
 		return
-	var job: Array = _queue.pop_front()
+	var job: Array
+	if Jobs.inline():
+		# Web: each song is made on the main thread (a short stall), so only
+		# make the station you're actually listening to, two songs at most.
+		if not _in_vehicle or station < 0 or _tracks.get(station, []).size() >= 2:
+			return
+		var i := -1
+		for k in _queue.size():
+			if _queue[k][0] == station:
+				i = k
+				break
+		if i < 0:
+			return
+		job = _queue.pop_at(i)
+	else:
+		job = _queue.pop_front()
 	var st: Dictionary = STATIONS[job[0]]
 	var title: String = st["titles"][job[1] % st["titles"].size()]
 	var seed: int = hash(st["id"]) + job[1] * 7919
-	_task = WorkerThreadPool.add_task(func() -> void:
+	_task = Jobs.start(func() -> void:
 		var wav := MusicSynth.track(st["style"], seed)
 		var chime := MusicSynth.jingle(hash(st["id"]))
 		_mutex.lock()

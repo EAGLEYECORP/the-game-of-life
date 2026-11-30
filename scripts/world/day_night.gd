@@ -58,6 +58,11 @@ var _last_hour := -1
 func _ready() -> void:
 	current = self
 	hour = start_hour
+	# Web builds: ".../index.html?hour=13" starts at that time of day.
+	if OS.has_feature("web"):
+		var q := str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('hour') || ''"))
+		if q.is_valid_float():
+			hour = fposmod(q.to_float(), 24.0)
 	var env := world_environment.environment
 	if env.sky:
 		# Cheap reflections: small radiance map, refreshed over a few frames.

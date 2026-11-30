@@ -77,6 +77,7 @@ func _ready() -> void:
 
 func _on_map_ready() -> void:
 	_map_ready = true
+	print("Map ready: player at %s, %d chunks streamed in." % [_player.global_position.snapped(Vector3.ONE), _streamer.get_child_count()])
 	_player.set_physics_process(true)
 	_player.set_process_unhandled_input(true)
 	if _streamer.has_data:
